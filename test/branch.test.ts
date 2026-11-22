@@ -100,6 +100,17 @@ test("a committed compaction shows as notes and trimmed outputs", () => {
     () => resolveIds(again, ["0", "9-8", "99"]),
     /0: messages are numbered[\s\S]*9-8: the range ends before[\s\S]*99: messages/,
   );
+
+  // Open ranges run to the last message or from the first.
+  assert.deepEqual(resolveIds(again, ["3-", "-4", "6-"]), [
+    [3, again.count],
+    [1, 4],
+    [6, again.count],
+  ]);
+  assert.throws(() => resolveIds(again, ["-"]), /-: not a message number, range \(12-20, 12- or -20\), or note id/);
+  assert.throws(() => resolveIds(again, ["-99"]), /-99: messages are numbered/);
+  assert.deepEqual(resolveIds(again, ["-99"], true), [[1, again.count]]);
+  assert.throws(() => resolveIds(again, ["99-"], true), /99-: messages are numbered/);
 });
 
 test("recall drops thinking and skips messages that held only thinking", () => {

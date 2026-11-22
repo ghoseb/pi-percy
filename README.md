@@ -141,6 +141,7 @@ The model can use two tools:
   - `action: "compact"` applies trims and collapses.
     It accepts `trim` (row IDs), `collapse` (message ranges with notes), and `collapseUnits` (unit IDs with notes).
 - `recall` gets original messages by message number, message range, or note ID.
+  An open range has no start or no end: `31106-` goes to the last message, and `-200` starts at message 1.
   It also searches messages and notes.
 
 The agent can do these actions:
@@ -355,7 +356,7 @@ The `tool` parameter limits the search to the calls to one tool and to the outpu
 Search reads a call by its arguments.
 If you use `tool` with the role `user`, `summary`, `custom`, or `note`, search returns an error.
 
-The `range` parameter (for example `30000-34000`) limits the search to those messages.
+The `range` parameter (for example `30000-34000`, `30000-`, or `-34000`) limits the search to those messages.
 A note is in the range if a message that it replaced is in the range.
 If the range continues after the last message, the search stops at the last message.
 

@@ -161,6 +161,14 @@ ${GREETING}`),
   // A search range may run past the last message.
   await h.call("recall", { query: "first_output", range: `${firstResultSeq}-999999` });
   assert.ok(h.lastToolResult().text.includes(`${firstResultSeq} (echo output for #`), h.lastToolResult().text);
+  // Open ranges, for search and for reading.
+  await h.call("recall", { query: "first_output", range: `${firstResultSeq}-` });
+  assert.ok(h.lastToolResult().text.includes(`${firstResultSeq} (echo output for #`), h.lastToolResult().text);
+  await h.call("recall", { query: "first_output", range: `-${firstResultSeq - 1}` });
+  assert.ok(!h.lastToolResult().text.includes(`${firstResultSeq} (`), h.lastToolResult().text);
+  await h.call("recall", { ids: [`${firstResultSeq}-`] });
+  const open = h.lastToolResult();
+  assert.ok(!open.isError && open.text.startsWith(`## Message ${firstResultSeq} (echo output for #`), open.text);
   // A numeric query is searched as text.
   await h.call("recall", { query: 404 });
   const numeric = h.lastToolResult();

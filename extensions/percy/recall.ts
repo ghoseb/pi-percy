@@ -7,35 +7,38 @@ import { COMPACT_TOOL, RECALL_TOOL } from "./types.ts";
 
 /**
  * Resolves the ids the agent asks for: message numbers ("12"), ranges
- * ("12-20"), or note ids ("s30.1", for the range the note replaced). Returns
+ * ("12-20", open ones "12-" to the last message and "-20" from the first),
+ * or note ids ("s30.1", for the range the note replaced). Returns
  * the inclusive spans in request order. Throws with every bad id at once.
  * With clampEnd, a range that runs past the last message ends there, as a
  * search filter may; a range must still start on the branch.
  */
 export function resolveIds(view: BranchView, ids: readonly string[], clampEnd = false): [number, number][] {
-  if (ids.length === 0) throw new Error("give ids: message numbers, ranges like 12-20, or note ids like s30.1");
+  if (ids.length === 0)
+    throw new Error("give ids: message numbers, ranges like 12-20 (12- and -20 are open), or note ids like s30.1");
   const spans: [number, number][] = [];
   const problems: string[] = [];
   for (const raw of ids) {
     const id = raw.trim();
     const note = /^s(\d+)\.(\d+)$/.exec(id);
-    const range = /^(\d+)(?:-(\d+))?$/.exec(id);
+    const range = /^(\d*)(-?)(\d*)$/.exec(id);
+    const bounded = range && range[1]! + range[3]! !== "" && (range[2] === "-" || range[3] === "");
     if (note) {
       const squish = view.recordAt(Number(note[1]))?.squishes[Number(note[2])];
       const from = squish && view.seqOf.get(squish.from);
       const to = squish && view.seqOf.get(squish.to);
       if (from === undefined || to === undefined) problems.push(`${id}: no such note`);
       else spans.push([from, to]);
-    } else if (range) {
-      const from = Number(range[1]);
-      const end = range[2] === undefined ? from : Number(range[2]);
+    } else if (range && bounded) {
+      const from = range[1] === "" ? 1 : Number(range[1]);
+      const end = range[2] === "" ? from : range[3] === "" ? view.count : Number(range[3]);
       const to = clampEnd ? Math.min(end, view.count) : end;
       if (from < 1 || from > view.count || to > view.count)
         problems.push(`${id}: messages are numbered 1-${view.count}`);
       else if (to < from) problems.push(`${id}: the range ends before it starts`);
       else spans.push([from, to]);
     } else {
-      problems.push(`${id}: not a message number, range, or note id`);
+      problems.push(`${id}: not a message number, range (12-20, 12- or -20), or note id`);
     }
   }
   if (problems.length > 0) throw new Error(problems.join("\n"));
