@@ -2,6 +2,16 @@
 
 All notable changes to pi-percy. Generated from the git history by [git-cliff](https://git-cliff.org).
 
+## [1.5.0] - 2026-12-10
+
+### Features
+
+- **recall:** Accept open message ranges like 12- and -20
+
+### Bug fixes
+
+- **compaction:** Stop old idle nudges from ending later runs
+
 ## [1.4.1] - 2026-11-20
 
 ### Bug fixes
