@@ -20,7 +20,7 @@ import { COMPACT_TOOL, type CompactDetails, MAX_SEE_ALSO, RECALL_TOOL } from "./
 import { CompactionProblems, compactRequest } from "./validate.ts";
 
 /** What an idle compaction's result tells the model, after its via. */
-export const IDLE_DONE = "This was idle housekeeping, not a reply: end your turn now without writing to the user.";
+export const IDLE_DONE = "This was idle housekeeping, not a reply: end this turn now without writing to the user.";
 
 const COMPACT_DESCRIPTION = [
   "Selectively compact this conversation's older context.",

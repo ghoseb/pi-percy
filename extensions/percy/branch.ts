@@ -36,11 +36,14 @@ export function isRecordEntry(e: SessionEntry): e is CustomEntry<StoredCompactio
 }
 
 /**
- * What asked for a compaction made now: a nudge since the last user message,
- * else that message if it came from /percy:compact-in-place. An idle run can
- * also hold a context nudge; the idle nudge started it. Undefined when
- * neither asked: the agent compacted on its own or because the user asked in
- * their own words, which stay visible.
+ * What asked for a compaction made now: a nudge since the last user message
+ * or final reply, else that user message if it came from
+ * /percy:compact-in-place. An idle run can also hold a context nudge; the idle
+ * nudge started it. A final reply ends the work a nudge before it asked for:
+ * runs that messages from other extensions start have no user message, and
+ * an idle nudge from hours before must not claim their compactions.
+ * Undefined when nothing asked: the agent compacted on its own or because the
+ * user asked in their own words, which stay visible.
  */
 export function compactionTrigger(branch: readonly SessionEntry[]): CompactTrigger | undefined {
   let contextNudge = false;
@@ -48,12 +51,20 @@ export function compactionTrigger(branch: readonly SessionEntry[]): CompactTrigg
     const e = branch[i]!;
     if (isNudgeEntry(e, "idle")) return "idle session nudge";
     if (isNudgeEntry(e, "context")) contextNudge = true;
+    if (isFinalReply(e)) break;
     if (e.type === "message" && e.message.role === "user") {
       if (contextNudge) return "context nudge";
       return onlyText(e.message)?.startsWith(COMPACT_REQUEST) ? "user command" : undefined;
     }
   }
   return contextNudge ? "context nudge" : undefined;
+}
+
+/** Reports whether e is a response that ended its run: it called no tools. */
+function isFinalReply(e: SessionEntry): boolean {
+  if (e.type !== "message" || e.message.role !== "assistant") return false;
+  const m = e.message;
+  return (m.stopReason === "stop" || m.stopReason === "length") && !m.content.some((c) => c.type === "toolCall");
 }
 
 /**

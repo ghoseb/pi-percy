@@ -2,10 +2,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
-import { compactionDrafts, compactionSplitBy } from "../extensions/percy/branch.ts";
+import { compactionDrafts, compactionSplitBy, compactionTrigger } from "../extensions/percy/branch.ts";
 import { noteText, trimmedText } from "../extensions/percy/messages.ts";
 import { renderOriginals, resolveIds } from "../extensions/percy/recall.ts";
-import { COMPACT_TOOL, emptyCompaction, NUDGE_TYPE } from "../extensions/percy/types.ts";
+import { COMPACT_TOOL, emptyCompaction, type Item, NUDGE_TYPE } from "../extensions/percy/types.ts";
 import { compactRequest } from "../extensions/percy/validate.ts";
 import { applyCompaction, editsBetween } from "../extensions/percy/view.ts";
 import { anthropicWire, misplacedSystemMessages } from "./anthropic-wire.ts";
@@ -319,4 +319,38 @@ test("notes age with each later compaction and merge with what replaced them", (
   assert.equal(textOf(merged.message), noteText(1, 4, "Did a and b.", [later]));
   // The later note keeps its id, so seeAlso still names it.
   assert.equal(notes().find((n) => n.summary === "Did c.")!.id, later);
+});
+
+test("an idle nudge before a final reply asks for no later compaction", () => {
+  const sm = session([user(0, "build it"), assistant(0, "built")]);
+  const idleNudge = () => sm.appendCustomMessageEntry(NUDGE_TYPE, "[idle]", true, { idle: true, minutes: 8 });
+  const contextNudge = () => sm.appendCustomMessageEntry(NUDGE_TYPE, "Context is 250k.", true, { tokens: 250_000 });
+  const append = (it: Item) => sm.appendMessage(it.message as Appendable);
+  const trigger = () => compactionTrigger(sm.getBranch());
+
+  // The idle run, also when a context nudge comes in during it.
+  idleNudge();
+  assert.equal(trigger(), "idle session nudge");
+  append(compactCall(0, "c1", { action: "index" }));
+  append(output(0, "c1", "index", COMPACT_TOOL));
+  contextNudge();
+  assert.equal(trigger(), "idle session nudge");
+  append(assistant(0, ""));
+
+  // A run another extension starts has no user message: the final reply
+  // above ends what the idle nudge asked for.
+  sm.appendCustomMessageEntry("intercom_message", "review task 08", true);
+  append(call(0, "b1"));
+  append(output(0, "b1", "ok"));
+  assert.equal(trigger(), undefined);
+  contextNudge();
+  assert.equal(trigger(), "context nudge");
+  append(assistant(0, "reviewed"));
+  assert.equal(trigger(), undefined);
+
+  // A message another extension adds after the prompt is part of its run.
+  append(user(0, "next"));
+  contextNudge();
+  sm.appendCustomMessageEntry("skill-man", "hint", true);
+  assert.equal(trigger(), "context nudge");
 });
