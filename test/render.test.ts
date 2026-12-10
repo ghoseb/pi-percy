@@ -11,7 +11,7 @@ import {
   renderNudge,
   renderRecord,
 } from "../extensions/percy/render.ts";
-import { IDLE_DONE } from "../extensions/percy/tools.ts";
+import { IDLE_DONE, WORK_CONTINUES } from "../extensions/percy/tools.ts";
 import { NUDGE_TYPE, type NudgeDetails } from "../extensions/percy/types.ts";
 
 before(() => initTheme("dark"));
@@ -165,12 +165,13 @@ test("a successful compact result shows its counts and sizes", () => {
     ),
     `Compacted: 2 ranges collapsed, 1 tool output trimmed; ~${n(12000)} → ~${n(3000)} tokens`,
   );
-  // A compaction a nudge or the command asked for says which.
+  // A compaction a nudge or the command asked for says which, without the
+  // instruction to the model.
   assert.equal(
     plain(
       renderCompactResult(
         {
-          content: [{ type: "text", text: `${text} (via: context nudge)` }],
+          content: [{ type: "text", text: `${text} (via: context nudge) ${WORK_CONTINUES}` }],
           details: { ...details, via: "context nudge" },
         },
         { expanded: false, isPartial: false },

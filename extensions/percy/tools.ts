@@ -22,6 +22,10 @@ import { CompactionProblems, compactRequest } from "./validate.ts";
 /** What an idle compaction's result tells the model, after its via. */
 export const IDLE_DONE = "This was idle housekeeping, not a reply: end this turn now without writing to the user.";
 
+/** What any other compaction's result tells the model, after its via. */
+export const WORK_CONTINUES =
+  "Compacting was housekeeping, not the end of your work: if you were in the middle of a task, continue it now without stopping.";
+
 const COMPACT_DESCRIPTION = [
   "Selectively compact this conversation's older context.",
   "Use it when a context nudge supplies an index or the user asks to compact context.",
@@ -275,10 +279,12 @@ export function registerTools(pi: ExtensionAPI, deps: ToolDeps): void {
         compactionTrigger(ctx.sessionManager.getBranch()) ?? (reason ? (`agent: ${reason}` as const) : undefined);
       deps.queueCompaction(toolCallId, compactionDrafts(view, compaction, compacted.edits, compacted));
       // The compaction hides the idle nudge and its instruction not to
-      // reply, so the result repeats it; only the model sees this text.
-      const after = via === "idle session nudge" ? ` ${IDLE_DONE}` : "";
+      // reply, so the result repeats it. Any other compaction interrupts
+      // work, and a model can take the result for the end of it. Only the
+      // model sees this text.
+      const after = via === "idle session nudge" ? IDLE_DONE : WORK_CONTINUES;
       return Promise.resolve(
-        result(via ? `${compacted.text} (via: ${via})${after}` : compacted.text, {
+        result(`${compacted.text}${via ? ` (via: ${via})` : ""} ${after}`, {
           kind: "compacted",
           tokensBefore,
           tokensAfter,

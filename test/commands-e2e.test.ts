@@ -16,6 +16,7 @@ import {
 } from "../extensions/percy/types.ts";
 import { anthropicRequestWire, misplacedSystemMessages } from "./anthropic-wire.ts";
 import { dump, GREETING, type Harness, startHarness } from "./harness.ts";
+import { WORK_CONTINUES } from "../extensions/percy/tools.ts";
 
 const ofType = (h: Harness, type: string, customType: string) =>
   h.session.sessionManager
@@ -115,7 +116,7 @@ test("a compaction the command asked for says so", async () => {
     await until(() => records(h).length === 1 && h.session.isIdle, "the compaction");
     const compacted = h.toolResults().filter((r) => r.text.startsWith("Compacted:"));
     assert.equal(compacted.length, 1, JSON.stringify(h.toolResults()));
-    assert.ok(compacted[0]!.text.endsWith("(via: user command)"), compacted[0]!.text);
+    assert.ok(compacted[0]!.text.endsWith(`(via: user command) ${WORK_CONTINUES}`), compacted[0]!.text);
   } finally {
     h.dispose();
   }

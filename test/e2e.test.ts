@@ -7,6 +7,7 @@ import { isRecordEntry } from "../extensions/percy/branch.ts";
 import { noteText, trimmedText } from "../extensions/percy/messages.ts";
 import { RETRY_GUIDANCE } from "../extensions/percy/validate.ts";
 import { dump, GREETING, type Harness, startHarness } from "./harness.ts";
+import { WORK_CONTINUES } from "../extensions/percy/tools.ts";
 
 /** Message number (branch position) of the first entry matching. */
 function seqWhere(h: Harness, match: (e: SessionEntry) => boolean): number {
@@ -83,6 +84,7 @@ test("compact_in_place end to end", async () => {
   assert.ok(!done.isError && done.text.startsWith("Compacted: 1 collapsed, 1 trimmed"), done.text);
   // Neither a nudge nor the command asked for it.
   assert.ok(!done.text.includes("(via:"), done.text);
+  assert.ok(done.text.endsWith(` ${WORK_CONTINUES}`), done.text);
   const [, tokensBefore, tokensAfter] = /history ~(\d+) -> ~(\d+) tokens/.exec(done.text)!;
   assert.deepEqual(done.details, {
     kind: "compacted",
@@ -199,7 +201,10 @@ test("a compaction nothing asked for keeps the agent's reason", async () => {
     assert.equal(records(p), 0);
     await p.call("compact_in_place", { action: "compact", trim: [callSeq], reason: " finished the echo check " });
     const done = p.lastToolResult();
-    assert.ok(!done.isError && done.text.endsWith("(via: agent: finished the echo check)"), done.text);
+    assert.ok(
+      !done.isError && done.text.endsWith(`(via: agent: finished the echo check) ${WORK_CONTINUES}`),
+      done.text,
+    );
     assert.equal((done.details as { via?: string }).via, "agent: finished the echo check");
   } finally {
     p.dispose();

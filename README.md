@@ -233,7 +233,10 @@ Only a nudge after the last user message and the last final reply of the model c
 For example, an old idle nudge does not count in a run that a message from another extension starts.
 After an idle compaction, the result also tells the model to end its turn without a reply to the user.
 The idle nudge gave this instruction, but the compaction removes the idle nudge.
-The TUI does not show this text.
+After any other compaction, the result tells the model to continue its task without stopping,
+if it was in the middle of one.
+Without this, a model can take the result for the end of its work.
+The TUI does not show these instructions.
 
 pi-percy applies a compaction only when the result of the tool call ends the turn.
 The call and its result stay in the context until the next compaction removes them.

@@ -6,6 +6,7 @@ import { calculateContextTokens, type SessionEntry } from "@earendil-works/pi-co
 import { isNudgeEntry } from "../extensions/percy/branch.ts";
 import { TOGGLE_COMMAND } from "../extensions/percy/types.ts";
 import { dump, type Harness, startHarness } from "./harness.ts";
+import { WORK_CONTINUES } from "../extensions/percy/tools.ts";
 
 const nudges = (h: Harness) => h.session.sessionManager.getBranch().filter((e) => isNudgeEntry(e));
 
@@ -101,7 +102,7 @@ test("a compaction the nudge asked for says so", async () => {
     const compacted = h.toolResults().filter((r) => r.text.startsWith("Compacted:"));
     assert.equal(compacted.length, 1, JSON.stringify(h.toolResults()));
     // The compaction hid the nudge; its result says the nudge asked for it.
-    assert.ok(compacted[0]!.text.endsWith("(via: context nudge)"), compacted[0]!.text);
+    assert.ok(compacted[0]!.text.endsWith(`(via: context nudge) ${WORK_CONTINUES}`), compacted[0]!.text);
   } finally {
     h.dispose();
   }
