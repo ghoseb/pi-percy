@@ -2,6 +2,12 @@
 
 All notable changes to pi-percy. Generated from the git history by [git-cliff](https://git-cliff.org).
 
+## [1.6.0] - 2026-12-10
+
+### Bug fixes
+
+- **compaction:** Tell the model to continue its task after compacting
+
 ## [1.5.0] - 2026-12-10
 
 ### Features
